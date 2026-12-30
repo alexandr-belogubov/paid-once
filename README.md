@@ -1,5 +1,7 @@
 # Paid Once
 
+[![BloodPkg](https://bloodpkg.org/badge/alexandr-belogubov/paid-once.svg)](https://bloodpkg.org/pkg/alexandr-belogubov/paid-once/)
+
 **Can a webhook pay twice?** A tiny affiliate commission simulator built with [Blood](https://blood-lang.org/) and WebAssembly.
 
 [Replay the demo](https://alexandr-belogubov.github.io/paid-once/) · [Download the offline HTML](https://github.com/alexandr-belogubov/paid-once/releases/latest/download/paid-once.html) · [Read the model](model.blood) · [Try Refgrow](https://refgrow.com/?utm_source=paid_once&utm_medium=github&utm_campaign=blood)
