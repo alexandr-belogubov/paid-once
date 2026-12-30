@@ -1,0 +1,110 @@
+namespace paid_once
+
+// The two notifications in each pair share one economic identity.
+// 0,1 = first payment. 2,3 = next invoice. 4,5 = one refund on the first.
+priv fn order(index: u64) -> [u64; 6] {
+    let ids = [0u64, 1, 2, 3, 4, 5]
+    let rank = index
+    for i in 0..6 {
+        let j = i + rank % (6 - i)
+        rank = rank / (6 - i)
+        let swap = ids[i]
+        ids[i] = ids[j]
+        ids[j] = swap
+    }
+    ids
+}
+
+@export("delivery")
+pub fn delivery(index: u64, pos: u64) -> u64 {
+    if index >= 720 || pos >= 6 { return 6 }
+    let ids = order(index)
+    ids[pos]
+}
+
+// Nonnegative integer cents, round half up once per net invoice.
+priv fn fee(cents: u64, bps: u64) -> u64 { (cents * bps + 5000) / 10000 }
+
+priv fn valid(sale: u64, renewal: u64, refund: u64, bps: u64) -> bool {
+    sale <= 1000000000 && renewal <= 1000000000 && refund <= sale && bps <= 10000
+}
+
+// Mode 0 keeps refund facts even when the sale has not arrived yet.
+// Mode 1 ignores early refunds but accepts a later retry. Mode 2 counts every delivery.
+pub fn amount(index: u64, steps: u64, mode: u64, sale: u64, renewal: u64, refund: u64, bps: u64) -> u64 {
+    if index >= 720 || steps > 6 || mode > 2 || !valid(sale, renewal, refund, bps) { return 0 }
+    let ids = order(index)
+    let payments = 0u64
+    let renewals = 0u64
+    let refunds = 0u64
+    for i in 0..steps {
+        match ids[i] / 2 {
+            0 => { payments = if mode == 2 { payments + 1 } else { 1 } },
+            1 => { renewals = if mode == 2 { renewals + 1 } else { 1 } },
+            _ => {
+                if mode == 2 { refunds += 1 }
+                else if mode == 0 || payments > 0 { refunds = 1 }
+            },
+        }
+    }
+    // Refunds belong to the first invoice only. No negative balance on an unseen sale.
+    let applied = if refunds > payments { payments } else { refunds }
+    (payments - applied) * fee(sale, bps) + applied * fee(sale - refund, bps) + renewals * fee(renewal, bps)
+}
+
+@export("expected")
+pub fn expected(sale: u64, renewal: u64, refund: u64, bps: u64) -> u64 {
+    if !valid(sale, renewal, refund, bps) { return 0 }
+    fee(sale - refund, bps) + fee(renewal, bps)
+}
+
+priv fn mismatches(mode: u64, sale: u64, renewal: u64, refund: u64, bps: u64) -> u64 {
+    if !valid(sale, renewal, refund, bps) || mode > 2 { return 0 }
+    let expected = fee(sale - refund, bps) + fee(renewal, bps)
+    let count = 0u64
+    for i in 0..720 {
+        if amount(i, 6, mode, sale, renewal, refund, bps) != expected { count += 1 }
+    }
+    count
+}
+
+test "all six factorial delivery orders appear exactly once" {
+    for i in 0..720 {
+        let row = order(i)
+        for a in 0..6 {
+            assert row[a] < 6
+            for b in 0..a { assert row[a] != row[b] }
+        }
+        for j in 0..i { assert row != order(j) }
+    }
+}
+
+test "a duplicate does not create a second commission and a renewal still pays" {
+    assert amount(0, 1, 0, 10000, 5000, 2500, 2000) == 2000
+    assert amount(0, 2, 0, 10000, 5000, 2500, 2000) == 2000
+    assert amount(0, 3, 0, 10000, 5000, 2500, 2000) == 3000
+    assert amount(0, 5, 0, 10000, 5000, 2500, 2000) == 2500
+    assert amount(0, 6, 0, 10000, 5000, 2500, 2000) == 2500
+    assert amount(0, 6, 2, 10000, 5000, 2500, 2000) == 5000
+}
+
+test "both refund deliveries precede both sale deliveries in one sixth of orders" {
+    assert mismatches(0, 10000, 5000, 2500, 2000) == 0
+    assert mismatches(1, 10000, 5000, 2500, 2000) == 120
+    assert mismatches(2, 10000, 5000, 2500, 2000) == 720
+}
+
+test "round after netting, preserve the second invoice and enforce bounds" {
+    assert amount(0, 6, 0, 5, 1, 2, 5000) == 3
+    assert amount(0, 6, 0, 100, 70, 100, 5000) == 35
+    assert mismatches(1, 100, 70, 0, 5000) == 0
+    assert amount(719, 6, 2, 1000000000, 1000000000, 0, 10000) == 4000000000
+    assert !valid(1, 0, 2, 100)
+    assert !valid(1, 0, 1, 10001)
+    assert !valid(1, 1000000001, 1, 0)
+}
+
+@export("amount")
+pub fn wasm_amount(index: u64, steps: u64, mode: u64, sale: u64, renewal: u64, refund: u64, bps: u64) -> u64 {
+    amount(index, steps, mode, sale, renewal, refund, bps)
+}

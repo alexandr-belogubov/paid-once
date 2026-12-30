@@ -1,0 +1,6 @@
+Package {
+    name: "paid_once"
+    ffi: Ffi { symbols: ["amount", "delivery", "expected"] }
+    version: "0.1.0"
+    entry: "paid_once.main"
+}

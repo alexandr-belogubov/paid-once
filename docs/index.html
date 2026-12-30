@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paid Once · Can a webhook pay twice?</title>
+<meta name="description" content="Replay 720 delivery orders in Blood and WebAssembly. Explore duplicate payments and refunds that arrive too early.">
+<meta property="og:title" content="Can a webhook pay twice?">
+<meta property="og:description" content="Replay 720 delivery orders in Blood and WebAssembly. A free interactive experiment from Refgrow.">
+<meta property="og:image" content="https://alexandr-belogubov.github.io/paid-once/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f6f6ef">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23143d32'/%3E%3Cpath d='M7 16l6 6L25 9' stroke='%23c2ff8c' fill='none' stroke-width='4'/%3E%3C/svg%3E">
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:auto;background:#f6f6ef;color:#182e28;font:16px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;max-width:1080px;padding:0 30px;font-variant-numeric:tabular-nums}
+a{color:inherit;text-underline-offset:4px;font-weight:600}header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:24px 0;border-bottom:1px solid #d2d9cf}header b{font-size:20px;letter-spacing:-.7px}header i{background:#123e33;color:#caff95;border-radius:9px;padding:3px 8px;margin-right:8px;font-style:normal}
+h1{font-size:clamp(36px,5.6vw,70px);line-height:1.04;letter-spacing:-.053em;margin:34px 0 14px}p{margin:4px 0;color:#51645c}h2{letter-spacing:-.027em;font-size:23px;line-height:1.12;margin:2px 0 7px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}article{min-width:0;border-radius:20px;padding:24px;border:1px solid #d9dfd6;background:#fff}
+article:first-child{background:#123b32;color:#f9fff9;border-color:#123b32}
+article:first-child p,article:first-child small{color:#bfd1c9}
+small,.eyebrow{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.045em;text-transform:uppercase}
+button,input{font:inherit;color:inherit;border-radius:9px;padding:9px 14px;background:#fff;border:1px solid #bfcfc5;font-weight:600}
+button{cursor:pointer;font-size:14px;transition:filter .15s}button:hover{filter:brightness(.92)}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ce7e27;outline-offset:3px}
+form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:25px 0 20px}label{color:#3a5249;font-size:14px;font-weight:550}input{display:block;width:100%;padding:10px;margin-top:6px;font-size:17px}
+#problem{margin:8px 0;color:#992613}
+ol{padding:0;margin:18px 0 21px;list-style:none}li{display:flex;align-items:center;gap:11px;padding:10px 0;border-top:1px solid #ffffff24;font-size:15px}
+li span{margin-left:auto;font-weight:600}li>small{width:20px}li em{font-style:normal;font-size:11px;border:1px solid #ffffff42;padding:1px 6px;border-radius:4px;color:#ddede5}
+#play{background:#c8fb97;color:#123b32;border-color:transparent}#mix{background:transparent;color:#fff;border-color:#669383}
+#order{color:#c8fb97}#counter{font-size:13px}#results>div{display:grid;grid-template-columns:1fr max-content;gap:10px;align-items:center;border-top:1px solid #dfe5df;padding:15px 0}
+#results{margin:18px 0 4px}#results strong{font-size:clamp(18px,2.1vw,30px);letter-spacing:-.05em}#results small{font-size:11px;letter-spacing:0;display:block;color:#8f321e}#results div:last-child small,#results div:last-child strong{color:#126041}
+#note{background:#eff4ec;border-radius:12px;padding:14px 16px;color:#304c41;font-size:14px}section{padding:20px 0;border-bottom:1px solid #d7ded5}section p{max-width:810px}footer{padding:18px 0 32px;color:#445b51;font-size:14px}li.dim{opacity:.36}
+@media(max-width:800px){.grid{grid-template-columns:1fr}body{padding:0 16px}article{padding:18px}form{grid-template-columns:1fr 1fr;gap:10px}li{font-size:14px}#results strong{font-size:22px}#results>div{flex-wrap:wrap}header{padding:18px 0}header a{font-size:14px}h1{margin-top:25px}}
+</style>
+<header><b><i>✓</i>Paid Once</b><span style="font-size:14px"><a href="https://refgrow.com/?utm_source=paid_once&amp;utm_medium=opensource&amp;utm_campaign=blood">Refgrow ↗</a>　<a href="https://github.com/alexandr-belogubov/paid-once">GitHub ↗</a></span></header>
+<main><h1>Can a webhook pay twice?</h1>
+<p>One sale, one renewal and one partial refund. Each arrives twice. Test all 720 orders in Blood + WebAssembly.</p>
+<form id="form" onsubmit="return false">
+<label>Sale ($)<input id="sale" type="number" min="0" max="10000000" step=".01" value="100" required></label>
+<label>Renewal ($)<input id="renewal" type="number" min="0" max="10000000" step=".01" value="50" required></label>
+<label>Refund ($)<input id="refund" type="number" min="0" max="10000000" step=".01" value="25" required></label>
+<label>Commission (%)<input id="rate" type="number" min="0" max="100" step=".01" value="20" required></label>
+</form>
+<div id="problem" role="alert"></div>
+<div id="panels" class="grid" hidden>
+<article><div class="row"><h2>Delivery order</h2><small id="order"></small></div>
+<p id="counter">The refund arrives first.</p>
+<ol id="events"></ol><div class="row"><button id="play">▶ Replay events</button><button id="mix">Shuffle order</button></div>
+</article>
+<article><h2>Commission owed</h2>
+<p>Live totals for this order. Error counts cover all 720.</p>
+<div id="results" aria-live="polite"></div>
+<div id="note"></div></article></div>
+<section><h2>Why the order matters</h2><p>Retries can carry new notification IDs. Group them by the original payment or refund ID. Keep refunds that arrive early so they can be matched later. A renewal has its own payment ID and earns its own commission.</p></section>
+<footer><span>Built with <a href="https://blood-lang.org/">Blood</a> + WebAssembly. Synthetic events only.</span>
+<a href="https://refgrow.com/?utm_source=paid_once&amp;utm_medium=opensource&amp;utm_campaign=blood">Explore affiliate tracking with Refgrow ↗</a></footer>
+</main>
+<noscript>Turn on JavaScript or use the native Blood CLI on GitHub.</noscript>
+<script type="module" src="demo.js"></script></html>

@@ -1,0 +1,47 @@
+namespace paid_once
+
+priv fn usage() -> str {
+    "Usage  paid-once [SALE_CENTS RENEWAL_CENTS REFUND_CENTS RATE_BPS]\nExample  paid-once 10000 5000 2500 2000\nAmounts 0..1000000000, refund up to sale, rate 0..10000. Integers only.\n"
+}
+
+priv fn report(sale: u64, renewal: u64, refund: u64, bps: u64) -> str {
+    let due = amount(0, 6, 0, sale, renewal, refund, bps)
+    let double = amount(0, 6, 2, sale, renewal, refund, bps)
+    let a = mismatches(2, sale, renewal, refund, bps)
+    let b = mismatches(1, sale, renewal, refund, bps)
+    let c = mismatches(0, sale, renewal, refund, bps)
+    let s = "PAID ONCE  /  6 deliveries, 3 facts, 720 orders\n"
+    s.push("Sale $sale, renewal $renewal, refund $refund cents at $bps basis points\n\n")
+    s.push("Pay every notification     $a / 720 wrong     $double cents\n")
+    s.push("Drop early refunds         $b / 720 wrong\n")
+    s.push("Keep each fact once        $c / 720 wrong     $due cents\n")
+    s
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
+    let args = std.os.args()
+    try {
+        if args.len() == 0 {
+            std.sys.Stdio.write_out(report(10000, 5000, 2500, 2000))?
+        } else if args.len() == 1 && (args[0] == "-h" || args[0] == "--help") {
+            std.sys.Stdio.write_out(usage())?
+        } else if args.len() == 4 {
+            let a = std.num.parse_u64(args[0])?
+            let b = std.num.parse_u64(args[1])?
+            let c = std.num.parse_u64(args[2])?
+            let d = std.num.parse_u64(args[3])?
+            if !valid(a, b, c, d) {
+                std.sys.Stdio.write_out(usage())?
+                return 2
+            }
+            std.sys.Stdio.write_out(report(a,b,c,d))?
+        } else {
+            std.sys.Stdio.write_out(usage())?
+            return 2
+        }
+        0
+    } catch {
+        std.sys.IoError { .. } => 1,
+        _ => { std.sys.Stdio.eprintln(usage()); 2 },
+    }
+}
