@@ -2,7 +2,7 @@
 
 **Can a webhook pay twice?** A tiny affiliate commission simulator built with [Blood](https://blood-lang.org/) and WebAssembly.
 
-[Replay the demo](https://alexandr-belogubov.github.io/paid-once/) · [Read the model](model.blood) · [Try Refgrow](https://refgrow.com/?utm_source=paid_once&utm_medium=github&utm_campaign=blood)
+[Replay the demo](https://alexandr-belogubov.github.io/paid-once/) · [Download the offline HTML](https://github.com/alexandr-belogubov/paid-once/releases/latest/download/paid-once.html) · [Read the model](model.blood) · [Try Refgrow](https://refgrow.com/?utm_source=paid_once&utm_medium=github&utm_campaign=blood)
 
 [![The same six webhook deliveries produce commissions of $50, $30 or $25 under different policies.](docs/preview.png)](https://alexandr-belogubov.github.io/paid-once/)
 
@@ -39,10 +39,11 @@ The demo in `docs/` is ready to serve over HTTP. Rebuilding it requires `wasm-ld
 blood build --release --target wasm32-unknown-unknown --emit cdylib -o docs/model.wasm
 blood build --release -o paid_once
 node verify.mjs ./paid_once
+node offline.mjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory docs
 ```
 
-Open [localhost](http://127.0.0.1:8080/). The verifier checks 90,720 individual totals across seven prefixes of each delivery order, three policies and six fixtures. It also compares the native summaries. Production systems must additionally handle persistence, provider-specific identities, verification, concurrency, multiple refunds, reversals and settlement timing.
+Open the generated `paid-once.html` directly for a single-file offline demo, or visit [localhost](http://127.0.0.1:8080/). The verifier checks 90,720 individual totals across seven prefixes of each delivery order, three policies and six fixtures. It also compares the native summaries. Production systems must additionally handle persistence, provider-specific identities, verification, concurrency, multiple refunds, reversals and settlement timing.
 
 Built for developers exploring [affiliate tracking with Refgrow](https://refgrow.com/?utm_source=paid_once&utm_medium=readme&utm_campaign=blood). This educational model is independent of Refgrow's billing code.
 
